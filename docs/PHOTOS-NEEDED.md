@@ -1,30 +1,12 @@
-# Dishes still on emoji cards (69 of 87)
+# Dishes still on emoji cards (52 of 87)
 
-Photo pass result: the restaurant's ordering site and spicesthai888.com hold no more photos than the 18 already used;
-Yelp, DoorDash and Uber Eats sit behind bot walls, so they were not fetched. **If you can save photos manually** (Yelp: open the photo, long-press/right-click → Save image),
-name each file with the dish **id** below (e.g. `206968.jpg`) and hand them over — they get resized to WebP thumbnails and wired into `src/menu.js`.
+Photo coverage: **35 of 87** dishes have a real photo (restaurant website + Yelp customer photos).
 
-## Most wanted first (your seed list and popular dishes)
+Held back on purpose (wrong-dish photo is worse than an emoji card):
+- `206414` Teriyaki Chicken — the Yelp image URL returned 403 on direct download.
+- `206448` Spicy Thai Chicken Noodle Soup — the supplied image shows dry stir-fried rice noodles (Pad Thai-looking), not a soup. Needs a real soup photo.
 
-| id | dish |
-|---|---|
-| 206433 | Fried Tofu |
-| 206436 | Egg Rolls (Vegetables) |
-| 206457 | Combination Fried Rice |
-| 206458 | Pineapple Fried Rice |
-| 206459 | Spicy Fried Rice |
-| 206475 | Pad Won Sen (Glass Noodle) |
-| 206476 | Drunken Noodle (Pad Kee Mao) |
-| 206959 | Spaghetti Kee Mao |
-| 455585 | Massaman Curry |
-| 206968 | Yellow Curry |
-| 206970 | Pineapple Curry |
-| 206419 | Prik Khing Curry |
-| 206425 | Spicy Basil over Rice (Ka Poa) |
-| 206989 | Thai Iced Tea |
-| 206983 | Steamed Rice (Small) |
-
-## Everything else, by category
+**If you can save more photos** (Yelp: open the photo → right-click/long-press → Save image), name each file with the dish **id** below (e.g. `206414.jpg`) and hand them over — they get resized to WebP and wired into `src/menu.js`.
 
 **Appetizers**
 
@@ -54,7 +36,6 @@ name each file with the dish **id** below (e.g. `206968.jpg`) and hand them over
 - `206463` Chinese Broccoli & Crispy Pork Fried Rice
 - `206464` Red Curry Fried Rice
 - `206465` Green Curry Fried Rice
-- `206468` Prik Khing Curry Fried Rice
 - `206469` Spicy Fried Rice with Crispy Pork
 
 **Noodle**
@@ -68,6 +49,7 @@ name each file with the dish **id** below (e.g. `206968.jpg`) and hand them over
 
 **Main Courses & Curry**
 
+- `455585` Massaman Curry
 - `206971` Chinese Broccoli with Crispy Pork
 - `206972` Crispy Catfish with Spicy Sauce
 - `206973` Fried Fish Fillet with Chili Sauce
@@ -86,10 +68,9 @@ name each file with the dish **id** below (e.g. `206968.jpg`) and hand them over
 - `206414` Teriyaki Chicken
 - `206416` Spicy Cashew
 - `206412` Ginger Chicken
-- `206417` Spicy Mint Leaves
 - `206420` Sweet & Sour Chicken
+- `206419` Prik Khing Curry
 - `206421` Pepper with Choice of Meat
-- `206423` Steamed Fish Fillet, Spicy Basil Sauce, over Rice
 - `206424` Garlic over Rice
 - `206426` Deep Fried Fish, Sweet & Sour, over Rice
 - `206430` Garlic Tofu with Bean Sprouts over Rice
@@ -99,7 +80,6 @@ name each file with the dish **id** below (e.g. `206968.jpg`) and hand them over
 **Drinks & Sides**
 
 - `206984` Brown Rice
-- `206985` Coconut Rice
-- `351700` Mango with Sticky Rice
 - `206988` Soda (16 oz)
+- `206983` Steamed Rice (Small)
 - `206983L` Steamed Rice (Large)
