@@ -33,6 +33,8 @@ const mk = async (extra = {}) => {
 };
 const until = (page, fn, arg, timeout = 8000) => page.waitForFunction(fn, arg, { timeout });
 const panelText = (page) => page.locator('#p-content').innerText();
+// opens the host's Danger zone (stays open across live updates) and waits until it really is
+const openDanger = async (pg) => { if (!(await pg.locator('details.danger-zone').evaluate((d) => d.open))) await pg.locator('details.danger-zone summary').click(); await pg.waitForFunction(() => document.querySelector('details.danger-zone')?.open); };
 const D = { padThai: '206471', green: '206966', tea: '206989', eggroll: '206436', tofu: '206433' };
 
 const host = await mk(), alex = await mk(), sam = await mk();
@@ -247,13 +249,13 @@ await check('Host removes a single line (with confirmation) — friend sees it v
 await check('Host unlocks → friend can edit again; clear room empties everything', async () => {
   await H.click('[data-tab="host"]'); await H.click('#h-lock');
   await until(S, () => !document.querySelector(`[data-inc="206989"]`).disabled);
-  await H.click('summary'); await H.click('#h-clear'); await H.waitForSelector('#confirm[open]'); await H.click('#confirm-yes');
+  await openDanger(H); await H.click('#h-clear'); await H.waitForSelector('#confirm[open]'); await H.click('#confirm-yes');
   await until(A, () => [...document.querySelectorAll('[data-qty]')].every((o) => o.textContent === '0'));
 });
 
 await check('Host deletes the room completely — friends see "Room not found"', async () => {
   await H.click('[data-tab="host"]');
-  await H.locator('summary').click(); await H.click('#h-delete'); await H.waitForSelector('#confirm[open]'); await H.click('#confirm-yes');
+  await openDanger(H); await H.click('#h-delete'); await H.waitForSelector('#confirm[open]'); await H.click('#confirm-yes');
   await until(A, () => /Room not found/.test(document.body.innerText), null, 10000);
   await until(H, () => /Start a group order/.test(document.body.innerText), null, 10000);
 });
