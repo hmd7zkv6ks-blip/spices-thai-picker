@@ -496,7 +496,7 @@ async function share() {
 }
 
 /* ---------------- live panel ---------------- */
-let tab = 'people', view = 'person';
+let tab = 'people', view = 'person', dzOpen = false; // dzOpen: keep the host's Danger zone open across live re-renders
 function openPanel() {
   const d = $('#panel');
   d.innerHTML = `<div class="sheet-body panel-body"><button class="x" data-close aria-label="Close">✕</button><h2>👀 Want to order</h2><div id="p-sum"></div>
@@ -505,6 +505,7 @@ function openPanel() {
   $('#p-tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; renderPanel(true); } });
   $('#p-content').addEventListener('click', onPanelClick);
   $('#p-content').addEventListener('change', onPanelChange);
+  $('#p-content').addEventListener('toggle', (e) => { if (e.target.matches?.('details.danger-zone')) dzOpen = e.target.open; }, true);
   d.showModal(); renderPanel(true);
 }
 
@@ -517,6 +518,7 @@ function renderPanel(force) {
   const t = totals(S.picks, taxRate);
   $('#p-sum').innerHTML = `<div class="sum"><span>Group subtotal <b>${money(t.sub)}</b></span><span>Tax est. (~10.25%) <b>${money(t.tax)}</b></span><span>Total est. <b>${money(t.total)}</b></span></div>`;
   content.innerHTML = { people: panelPeople, dish: panelDish, feed: panelFeed, here: panelHere, host: panelHost }[tab]();
+  const dz = $('details.danger-zone', content); if (dz && dzOpen) dz.open = true;
 }
 
 const empty = '<div class="empty"><div>🌶️</div><p>Nobody’s ordered yet — be the first!</p></div>';
