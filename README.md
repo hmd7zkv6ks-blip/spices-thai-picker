@@ -21,7 +21,7 @@ No accounts, no payment, no tracking. Nothing is ordered through the app.
    ```
    You get a URL like `https://YOUR-PROJECT.web.app`.
 5. **Auto-delete rooms** (optional but recommended): every room doc carries an `expiresAt` (7 days). In the console go to
-   *Firestore → TTL* and add a TTL policy on field `expiresAt` for collection groups `rooms`, `members`, `picks`, `events`, `reactions`, `notes`, `presence`. Hosts can also
+   *Firestore → TTL* and add a TTL policy on field `expiresAt` for collection groups `rooms`, `members`, `picks`, `events`, `reactions`, `notes`, `presence`, `hosts`, `private`. Hosts can also
    delete a room instantly (Host tab → Danger zone).
 6. **Start a room:** open your site, type your name, **Start a group order**. Tap **Share link** and send it to friends.
    Keep the address bar link with `&host=…` private — it is what makes you the host. (It's remembered on your device.)

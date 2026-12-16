@@ -41,7 +41,8 @@ service cloud.firestore {
 
       // Secret host key. Nobody can read it; it is only compared inside rules.
       match /private/{doc} {
-        allow read, update, delete: if false;
+        allow read, update: if false;
+        allow delete: if isHost(room);
         allow create: if signedIn() && doc == 'host' && !exists(roomDoc(room)) && s(request.resource.data.key, 64);
       }
       // A device becomes host by writing a doc with the correct key (only they can read it back).
@@ -63,7 +64,8 @@ service cloud.firestore {
 
       match /presence/{uid} {
         allow read: if signedIn();
-        allow write: if signedIn() && request.auth.uid == uid;
+        allow create, update: if signedIn() && request.auth.uid == uid;
+        allow delete: if (signedIn() && request.auth.uid == uid) || isHost(room);
       }
 
       match /picks/{pick} {

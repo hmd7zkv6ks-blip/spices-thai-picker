@@ -242,6 +242,13 @@ await check('Host unlocks → friend can edit again; clear room empties everythi
   await until(A, () => [...document.querySelectorAll('[data-qty]')].every((o) => o.textContent === '0'));
 });
 
+await check('Host deletes the room completely — friends see "Room not found"', async () => {
+  await H.click('[data-tab="host"]');
+  await H.locator('summary').click(); await H.click('#h-delete'); await H.waitForSelector('#confirm[open]'); await H.click('#confirm-yes');
+  await until(A, () => /Room not found/.test(document.body.innerText), null, 10000);
+  await until(H, () => /Start a group order/.test(document.body.innerText), null, 10000);
+});
+
 await check('No page errors on any device', async () => {
   const all = [...H.errors, ...A.errors, ...S.errors];
   if (all.length) throw new Error(all[0]);

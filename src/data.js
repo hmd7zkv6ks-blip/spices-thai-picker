@@ -22,10 +22,7 @@ async function firebaseBackend() {
   const app = initializeApp(USE_EMULATOR ? { apiKey: 'demo', projectId: EMULATOR_PROJECT, appId: 'demo' } : FIREBASE_CONFIG);
   const a = auth.getAuth(app);
   // Offline-capable cache: picks made offline are queued and sync when back online.
-  const db = fs.initializeFirestore(
-    app,
-    USE_EMULATOR ? {} : { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) },
-  );
+  const db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) });
   if (USE_EMULATOR) {
     auth.connectAuthEmulator(a, 'http://127.0.0.1:9099', { disableWarnings: true });
     fs.connectFirestoreEmulator(db, '127.0.0.1', 8080);
@@ -44,12 +41,12 @@ async function firebaseBackend() {
     async createRoom(code, key, { hostName, name }) {
       const b = fs.writeBatch(db);
       b.set(R(code), { createdAt: Date.now(), expiresAt: exp(), locked: false, pickupAt: null, deadlineAt: null, payApp: 'Venmo', payHandle: '', hostName });
-      b.set(R(code, 'private', 'host'), { key });
-      b.set(R(code, 'hosts', uid), { key });
+      b.set(R(code, 'private', 'host'), { key, expiresAt: exp() });
+      b.set(R(code, 'hosts', uid), { key, expiresAt: exp() });
       b.set(R(code, 'members', uid), { name, status: 'picking', joinedAt: Date.now(), expiresAt: exp() });
       await b.commit();
     },
-    async claimHost(code, key) { await fs.setDoc(R(code, 'hosts', uid), { key }); },
+    async claimHost(code, key) { await fs.setDoc(R(code, 'hosts', uid), { key, expiresAt: exp() }); },
     subscribe(code, onChange) {
       const unsubs = [];
       const col = (name, key, map, q) =>
@@ -93,9 +90,12 @@ async function firebaseBackend() {
       await this.clearRoom(code);
       for (const name of ['members', 'presence']) {
         const snap = await fs.getDocs(C(code, name));
-        for (const d of snap.docs) await fs.deleteDoc(d.ref).catch(() => {});
+        for (const d of snap.docs) await fs.deleteDoc(d.ref);
       }
+      // order matters: the host doc must outlive the writes that need it
+      await fs.deleteDoc(R(code, 'private', 'host'));
       await fs.deleteDoc(R(code));
+      await fs.deleteDoc(R(code, 'hosts', uid));
     },
   };
 }
