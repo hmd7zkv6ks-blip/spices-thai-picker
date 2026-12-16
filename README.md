@@ -5,29 +5,18 @@ Host starts a room → sends **one link** → friends add a name and pick food �
 host locks the order, copies one combined phone order, calls it in, then copies per-person totals for payback.
 No accounts, no payment, no tracking. Nothing is ordered through the app.
 
-## Deploy it & share your first room (≈10 minutes, free)
+## Deploy it & share your first room (free, no terminal)
+The site is published by **GitHub Pages** from this repo (`.github/workflows/pages.yml`); **Firebase** is used only for the live data (Firestore + anonymous sign-in).
+The exact click-by-click steps — GitHub settings, creating the Firebase project, enabling Anonymous auth, creating Firestore, pasting the security rules,
+registering the web app and adding the three config variables — are in **[docs/MUSE-CHECKLIST.md](docs/MUSE-CHECKLIST.md)**.
 
-1. **Make a free Firebase project** — https://console.firebase.google.com → *Add project* (turn Google Analytics **off**).
-2. **Turn on two things** in that project:
-   - *Build → Authentication → Get started → Sign-in method → **Anonymous** → Enable* (friends never see a login; this just lets the rules know "who is who").
-   - *Build → Firestore Database → Create database* (production mode, any US region).
-3. **Paste your keys:** *Project settings (gear) → Your apps → Web (`</>`) → Register app* → copy the config into the
-   clearly marked block in [`src/config.js`](src/config.js) (`apiKey`, `authDomain`, `projectId`, `appId`). Also put your project id in `.firebaserc`.
-4. **Publish** (needs Node 20+):
-   ```bash
-   npm install
-   npx firebase login
-   npm run deploy        # builds, publishes the site AND the security rules (firestore.rules)
-   ```
-   You get a URL like `https://YOUR-PROJECT.web.app`.
-5. **Auto-delete rooms** (optional but recommended): every room doc carries an `expiresAt` (7 days). In the console go to
-   *Firestore → TTL* and add a TTL policy on field `expiresAt` for collection groups `rooms`, `members`, `picks`, `events`, `reactions`, `notes`, `presence`, `hosts`, `private`. Hosts can also
-   delete a room instantly (Host tab → Danger zone).
-6. **Start a room:** open your site, type your name, **Start a group order**. Tap **Share link** and send it to friends.
-   Keep the address bar link with `&host=…` private — it is what makes you the host. (It's remembered on your device.)
+Summary: merge to `main` → Settings → Pages → Source: *GitHub Actions* → create the Firebase project (Anonymous auth + Firestore + paste `firestore.rules`) →
+add repo Variables `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` → run the *Deploy to GitHub Pages* workflow → open
+`https://<your-github-name>.github.io/spices-thai-picker/`, type your name, **Start a group order**, tap **Share link**.
 
-**Cost:** $0 on Firebase's free Spark plan — a dinner order is a few hundred reads/writes against a 50,000/day free allowance.
-**Without Firebase keys** the app runs in clearly-labelled **DEMO MODE** (works between browser tabs on one device only — it is *not* live sharing between phones).
+Notes: GitHub Pages is free only for **public** repos (no secrets live in the repo). Cost: $0 (Firebase Spark plan, no card). Old rooms auto-delete with the optional TTL policy.
+**Without Firebase variables** the build runs in clearly-labelled **DEMO MODE** (tabs on one device only — not live sharing between phones).
+Optional terminal path (Firebase Hosting) still works: edit `src/config.js`, `.firebaserc`, then `npm run deploy`.
 
 ## How privacy & security work
 - Rooms are reachable only by their unguessable code (`THAI-` + 8 random characters). There is no room list, and the rules forbid listing rooms.
