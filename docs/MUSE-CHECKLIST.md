@@ -61,3 +61,10 @@ Repo → **Settings** → **Secrets and variables** → **Actions** → tab **Va
 - "Connection problem (permission-denied)" → rules not published (Part B step 5) or Anonymous sign-in not enabled (step 2).
 - Workflow "Pages not enabled / 404 on deploy" → Part A step 3 (Source = GitHub Actions) or the repo is still private (step 2).
 - Anything asking for a payment method → stop and message Alvin.
+
+## Re-publishing the security rules (needed after the "permission-denied on Start a group order" fix)
+Whenever `firestore.rules` changes on `main`, the Firebase console copy must be replaced — it does **not** update from GitHub by itself.
+1. After the fix PR is merged, open https://github.com/hmd7zkv6ks-blip/spices-thai-picker/blob/main/firestore.rules → click the **Copy raw file** icon.
+2. Firebase console → **Build → Firestore Database** → tab **Rules** → click inside the editor → **Ctrl/Cmd+A** → **Ctrl/Cmd+V** → **Publish**. Confirm there are no red error markers and a success message appears.
+3. Wait ~1 minute, tell Claude "rules republished" — Claude then runs `tests/live-probe.mjs` against the live project to verify (no manual testing needed).
+4. If a write is still denied, use **Rules → Rules playground**: Simulation type **create**, Location `/databases/(default)/documents/rooms/THAI-ABCDEFGH/private/host`, Authenticated **on** (provider *anonymous*), Data `{"key":"abc"}` → **Run**. It highlights the exact rule line that failed — send Claude a screenshot/the highlighted line.

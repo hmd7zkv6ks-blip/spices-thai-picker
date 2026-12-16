@@ -38,13 +38,12 @@ async function firebaseBackend() {
   return {
     mode: 'firebase',
     uid,
+    // Plain sequential writes (not one batch): each rule then only looks at already-saved docs.
     async createRoom(code, key, { hostName, name }) {
-      const b = fs.writeBatch(db);
-      b.set(R(code), { createdAt: Date.now(), expiresAt: exp(), locked: false, pickupAt: null, deadlineAt: null, payApp: 'Venmo', payHandle: '', hostName });
-      b.set(R(code, 'private', 'host'), { key, expiresAt: exp() });
-      b.set(R(code, 'hosts', uid), { key, expiresAt: exp() });
-      b.set(R(code, 'members', uid), { name, status: 'picking', joinedAt: Date.now(), expiresAt: exp() });
-      await b.commit();
+      await fs.setDoc(R(code, 'private', 'host'), { key, expiresAt: exp() });
+      await fs.setDoc(R(code), { createdAt: Date.now(), expiresAt: exp(), locked: false, pickupAt: null, deadlineAt: null, payApp: 'Venmo', payHandle: '', hostName });
+      await fs.setDoc(R(code, 'hosts', uid), { key, expiresAt: exp() });
+      await fs.setDoc(R(code, 'members', uid), { name, status: 'picking', joinedAt: Date.now(), expiresAt: exp() });
     },
     async claimHost(code, key) { await fs.setDoc(R(code, 'hosts', uid), { key, expiresAt: exp() }); },
     subscribe(code, onChange) {
