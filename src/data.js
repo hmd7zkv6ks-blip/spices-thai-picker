@@ -85,15 +85,26 @@ async function firebaseBackend() {
         }
       }
     },
+    // Host removes one participant: their picks, reactions, note, presence and the member entry.
+    // One batch = all or nothing; the rules only let the host (or the person themself) delete these.
+    async removePerson(code, targetUid, { pickIds = [], reactionIds = [] } = {}) {
+      const refs = [...pickIds.map((id) => R(code, 'picks', id)), ...reactionIds.map((id) => R(code, 'reactions', id)), R(code, 'notes', targetUid), R(code, 'presence', targetUid), R(code, 'members', targetUid)];
+      for (let i = 0; i < refs.length; i += 400) {
+        const b = fs.writeBatch(db);
+        refs.slice(i, i + 400).forEach((r) => b.delete(r));
+        await b.commit();
+      }
+    },
     async deleteRoom(code) {
       await this.clearRoom(code);
+      // order matters: host doc must outlive these deletes; delete the room doc BEFORE the members so that
+      // browsers still open can't re-create their member entry in a room that is going away
+      await fs.deleteDoc(R(code, 'private', 'host'));
+      await fs.deleteDoc(R(code));
       for (const name of ['members', 'presence']) {
         const snap = await fs.getDocs(C(code, name));
         for (const d of snap.docs) await fs.deleteDoc(d.ref);
       }
-      // order matters: the host doc must outlive the writes that need it
-      await fs.deleteDoc(R(code, 'private', 'host'));
-      await fs.deleteDoc(R(code));
       await fs.deleteDoc(R(code, 'hosts', uid));
     },
   };
@@ -149,6 +160,14 @@ function localBackend() {
     async addEvent(code, text) { mutate(code, (s) => { s.events.push({ id: Math.random().toString(36).slice(2), uid, text, at: Date.now() }); s.events = s.events.slice(-200); }); },
     async setReaction(code, target, emoji, on) { mutate(code, (s) => { s.reactions = s.reactions.filter((r) => !(r.uid === uid && r.target === target && r.emoji === emoji)); if (on) s.reactions.push({ id: Math.random().toString(36).slice(2), uid, target, emoji }); }); },
     async setNote(code, text) { mutate(code, (s) => { s.notes[uid] = text; }); },
+    async removePerson(code, targetUid, { pickIds = [], reactionIds = [] } = {}) {
+      mutate(code, (s) => {
+        if (!s.hosts.includes(uid)) throw new Error('permission-denied');
+        s.picks = s.picks.filter((p) => !pickIds.includes(p.id) && p.uid !== targetUid);
+        s.reactions = s.reactions.filter((r) => !reactionIds.includes(r.id) && r.uid !== targetUid);
+        delete s.notes[targetUid]; delete s.presence[targetUid]; delete s.members[targetUid];
+      });
+    },
     async clearRoom(code) { mutate(code, (s) => { if (!s.hosts.includes(uid)) throw new Error('permission-denied'); s.picks = []; s.events = []; s.reactions = []; s.notes = {}; }); },
     async deleteRoom(code) { localStorage.removeItem(KEY(code)); chan?.postMessage(code); fires.forEach((f) => f(code)); },
   };

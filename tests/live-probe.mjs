@@ -4,7 +4,7 @@
 // (Add EMULATOR=1 to run the same probe against the local emulator.)
 import { initializeApp } from 'firebase/app';
 import { getAuth, signInAnonymously, connectAuthEmulator } from 'firebase/auth';
-import { initializeFirestore, connectFirestoreEmulator, doc, setDoc, updateDoc, deleteDoc, getDoc, addDoc, collection, Timestamp } from 'firebase/firestore';
+import { initializeFirestore, connectFirestoreEmulator, writeBatch, doc, setDoc, updateDoc, deleteDoc, getDoc, addDoc, collection, Timestamp } from 'firebase/firestore';
 
 const { FIREBASE_API_KEY: apiKey, FIREBASE_PROJECT_ID: projectId, FIREBASE_APP_ID: appId } = process.env;
 if (!apiKey || !projectId || !appId) { console.error('Set FIREBASE_API_KEY, FIREBASE_PROJECT_ID, FIREBASE_APP_ID'); process.exit(2); }
@@ -16,7 +16,7 @@ const mk = async (name) => {
   const uid = (await signInAnonymously(auth)).user.uid;
   return { db, uid };
 };
-const host = await mk('host'), friend = await mk('friend');
+const host = await mk('host'), friend = await mk('friend'), dupe = await mk('dupe'); // dupe = same person on a second device
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const code = 'THAI-' + Array.from({ length: 8 }, () => ALPHA[Math.floor(Math.random() * ALPHA.length)]).join('');
 const R = (u, ...p) => doc(u.db, 'rooms', code, ...p);
@@ -47,10 +47,28 @@ await ok('friend note, reaction, presence, activity event', async () => {
 await denied('friend cannot lock the room', () => updateDoc(R(friend), { locked: true }));
 await denied('friend cannot claim host with a wrong key', () => setDoc(R(friend, 'hosts', friend.uid), { key: 'wrong-wrong-wrong-wrong!', expiresAt: exp() }));
 await denied('friend cannot write a pick as someone else', () => setDoc(R(friend, 'picks', 'p2'), pick(friend, { uid: host.uid })));
+await denied('friend cannot delete the HOST\'s participant entry', () => deleteDoc(R(friend, 'members', host.uid)));
+await denied('friend cannot delete another participant\'s note', () => deleteDoc(R(friend, 'notes', host.uid)));
+await ok('same person joins from a second device → duplicate "Pal" entry (own identity)', async () => {
+  await setDoc(R(dupe, 'members', dupe.uid), { name: 'Pal', status: 'picking', joinedAt: Date.now(), expiresAt: exp() });
+  await setDoc(R(dupe, 'picks', 'd1'), pick(dupe));
+  await setDoc(R(dupe, 'notes', dupe.uid), { text: 'dupe note', expiresAt: exp() });
+});
+await denied('friend cannot remove the duplicate participant entry', () => deleteDoc(R(friend, 'members', dupe.uid)));
+await denied('friend cannot remove the duplicate participant\'s pick', () => deleteDoc(R(friend, 'picks', 'd1')));
 await denied('friend cannot list all rooms', async () => { const { getDocs } = await import('firebase/firestore'); await getDocs(collection(friend.db, 'rooms')); });
 await ok('host locks the order', () => updateDoc(R(host), { locked: true }));
 await denied('friend cannot add a pick while locked', () => setDoc(R(friend, 'picks', 'p3'), pick(friend)));
 await ok('host removes a friend\'s pick (even locked)', () => deleteDoc(R(host, 'picks', 'p1')));
+await ok('host removes the duplicate participant + their pick/note/presence in one batch', async () => {
+  const b = writeBatch(host.db);
+  b.delete(R(host, 'picks', 'd1')); b.delete(R(host, 'notes', dupe.uid)); b.delete(R(host, 'presence', dupe.uid)); b.delete(R(host, 'members', dupe.uid));
+  await b.commit();
+  if ((await getDoc(R(host, 'members', dupe.uid))).exists() || (await getDoc(R(host, 'picks', 'd1'))).exists()) throw new Error('still there');
+});
+await denied('a non-host batch removing a participant is rejected as a whole', async () => {
+  const b = writeBatch(friend.db); b.delete(R(friend, 'members', host.uid)); b.delete(R(friend, 'notes', host.uid)); await b.commit();
+});
 await ok('host deletes the room and its data', async () => {
   for (const [c, id] of [['reactions', `${friend.uid}__p1__🔥`], ['notes', friend.uid], ['presence', friend.uid], ['members', friend.uid], ['members', host.uid]]) await deleteDoc(R(host, c, id));
   await deleteDoc(R(host, 'private', 'host')); await deleteDoc(R(host)); await deleteDoc(R(host, 'hosts', host.uid));
