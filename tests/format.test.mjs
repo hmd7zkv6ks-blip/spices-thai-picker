@@ -78,3 +78,15 @@ test('countdown + money', () => {
   assert.equal(money(3), '$3.00');
   assert.equal(optionText(pick('a', 'Thai Iced Tea')), '');
 });
+
+test('dish names match the restaurant website (Jan 2026 menu PDF) and stay unique', () => {
+  const byId = Object.fromEntries(MENU.map((d) => [d.id, d.name]));
+  assert.equal(new Set(MENU.map((d) => d.name)).size, MENU.length, 'names unique');
+  const expected = {
+    206415: 'B.B.Q Pork', 206416: 'Spicy Cashew with Choice of Meat', 206419: 'Prik Khing Curry with Choice of Meat',
+    206420: 'Sweet Sour Chicken', 206425: 'Spicy Basil over Rice with Choice of Meat', 206468: 'Prikking Curry Fried Rice',
+    206427: 'Spicy Mint Leaf with Ground Chicken Over Rice', 206979: 'Mixed Vegetables W/ Chicken, Pork, Tofu',
+    206980: 'Spicy Garlic Shrimps', 206988: 'Soda', 206471: 'Pad Thai', 206432: 'Fried / Steamed Dumplings (10)',
+  };
+  for (const [id, name] of Object.entries(expected)) assert.equal(byId[id], name, `id ${id}`);
+});
