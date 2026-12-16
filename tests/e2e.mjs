@@ -253,6 +253,85 @@ await check('Host unlocks → friend can edit again; clear room empties everythi
   await until(A, () => [...document.querySelectorAll('[data-qty]')].every((o) => o.textContent === '0'));
 });
 
+// ---- host-only participant removal (duplicate accounts) ----
+let d1, d2, d1uid, d2uid, hostUid;
+const alvinCards = (pg) => pg.evaluate(() => [...document.querySelectorAll('#p-content .person')].filter((c) => /^Alvin/.test(c.querySelector('header b').textContent)).length);
+await check('Duplicate "Alvin" entries from other devices show up (host + 2 dupes, one with an item)', async () => {
+  d1 = await mk(); d2 = await mk();
+  for (const x of [d1, d2]) { await x.page.goto(friendUrl); await x.page.fill('#namebox-input', 'Alvin'); await x.page.click('#namebox-form button'); await x.page.waitForSelector('.card'); }
+  await d1.page.click(`[data-inc="${D.tea}"]`);
+  await H.click('[data-tab="people"]');
+  await until(H, () => [...document.querySelectorAll('#p-content .person')].filter((c) => /^Alvin/.test(c.querySelector('header b').textContent)).length === 3 && /\$2\.75/.test(document.querySelector('#p-sum').innerText), null, 10000);
+  const ids = await H.evaluate(() => { const { S } = window.__spices; return { me: S.me, dupes: Object.entries(S.members).filter(([u, m]) => m.name === 'Alvin' && u !== S.me).map(([u]) => u), pick: S.picks[0]?.uid }; });
+  hostUid = ids.me; d1uid = ids.pick; d2uid = ids.dupes.find((u) => u !== d1uid);
+  if (ids.dupes.length !== 2 || !d1uid || !d2uid) throw new Error('could not identify the two dupes ' + JSON.stringify(ids));
+  return '3 "Alvin" cards';
+});
+await check('Host sees "Remove person" on the dupes but NOT on their own entry', async () => {
+  eq(await H.locator('#p-content [data-rmperson]').count(), 4, 'buttons on every non-host entry (Alex, Sam, 2 dupes)');
+  eq(await H.locator('.person.me [data-rmperson]').count(), 0, 'no button on own entry');
+  await H.click('[data-tab="here"]');
+  eq(await H.locator('#p-content [data-rmperson]').count(), 4, 'Who\'s here tab too');
+  await H.click('[data-tab="people"]');
+});
+await check('A friend sees no "Remove person" control and cannot remove anyone via the API (rules)', async () => {
+  await A.click('#open-panel'); await A.waitForSelector('#panel[open]');
+  await A.waitForSelector('#p-content .person');
+  eq(await A.locator('[data-rmperson]').count(), 0, 'friend UI');
+  eq(await A.locator('[data-tab="host"]').count(), 0, 'friend has no host tab');
+  const res = await A.evaluate(async ([target, hostU]) => {
+    const { backend } = window.__spices; const code = new URLSearchParams(location.search).get('room'); const out = {};
+    try { await backend.removePerson(code, target, { pickIds: [], reactionIds: [] }); out.dupe = 'ALLOWED'; } catch (e) { out.dupe = e.code || 'denied'; }
+    try { await backend.removePerson(code, hostU, { pickIds: [], reactionIds: [] }); out.host = 'ALLOWED'; } catch (e) { out.host = e.code || 'denied'; }
+    return out;
+  }, [d1uid, hostUid]);
+  if (res.dupe === 'ALLOWED' || res.host === 'ALLOWED') throw new Error('friend could remove a participant: ' + JSON.stringify(res));
+  eq(await alvinCards(H), 3, 'all three entries still there');
+  await A.click('#panel [data-close]');
+  return JSON.stringify(res);
+});
+await d1.ctx.close(); await d2.ctx.close(); // those devices are gone — only the stale entries remain
+await check('Host removes the EMPTY dupe: confirmation names them, cancel does nothing, confirm removes only that entry', async () => {
+  await H.click(`[data-rmperson="${d2uid}"]`); await H.waitForSelector('#confirm[open]');
+  eq((await H.locator('#confirm-msg').innerText()).trim(), 'Remove Alvin? They have no items.', 'confirmation text');
+  await H.click('#confirm-no'); await H.waitForTimeout(600);
+  eq(await alvinCards(H), 3, 'cancel removed nothing');
+  await H.click(`[data-rmperson="${d2uid}"]`); await H.waitForSelector('#confirm[open]'); await H.click('#confirm-yes');
+  await until(H, () => [...document.querySelectorAll('#p-content .person')].filter((c) => /^Alvin/.test(c.querySelector('header b').textContent)).length === 2);
+  await until(H, () => /\$2\.75/.test(document.querySelector('#p-sum').innerText)); // the other dupe's item is untouched
+});
+await check('Host removes the dupe WITH an item: confirmation shows item count + total; totals, By dish, phone order update live', async () => {
+  await H.click(`[data-rmperson="${d1uid}"]`); await H.waitForSelector('#confirm[open]');
+  eq((await H.locator('#confirm-msg').innerText()).trim(), 'Remove Alvin and their 1 item ($2.75)?', 'confirmation text');
+  await H.click('#confirm-no'); await H.waitForTimeout(600);
+  has(await H.locator('#p-sum').innerText(), '$2.75', 'cancel kept the item');
+  await H.click(`[data-rmperson="${d1uid}"]`); await H.waitForSelector('#confirm[open]'); await H.click('#confirm-yes');
+  await until(H, () => /\$0\.00/.test(document.querySelector('#p-sum').innerText) && [...document.querySelectorAll('#p-content .person')].filter((c) => /^Alvin/.test(c.querySelector('header b').textContent)).length === 1);
+  await H.click('[data-tab="dish"]');
+  await until(H, () => !/Thai Iced Tea/.test(document.querySelector('#p-content').innerText));
+  await H.click('[data-tab="host"]'); await H.click('#c-phone');
+  const txt = await H.evaluate(() => navigator.clipboard.readText());
+  if (/Thai Iced Tea/.test(txt)) throw new Error('removed person\'s item is still in the phone order:\n' + txt);
+  has(txt, /Est\. subtotal \$0\.00 before tax/);
+  await H.click('[data-tab="feed"]');
+  await until(H, () => /Alvin \(host\) removed Alvin from the room/.test(document.querySelector('#p-content').innerText));
+  await until(A, () => document.querySelector(`.card[data-id="206989"] [data-qty]`).textContent === '0');
+});
+await check('Only the host\'s own "Alvin" remains and the host still has full control', async () => {
+  await H.click('[data-tab="people"]');
+  eq(await alvinCards(H), 1, 'one Alvin left');
+  eq(await H.locator('.person.me [data-rmperson]').count(), 0, 'still no self-remove');
+});
+await check('A removed person whose browser is still open comes back as a fresh empty entry (no invisible picks)', async () => {
+  const d3 = await mk();
+  await d3.page.goto(friendUrl); await d3.page.fill('#namebox-input', 'Pat'); await d3.page.click('#namebox-form button'); await d3.page.waitForSelector('.card');
+  await until(H, () => /Pat/.test(document.querySelector('#p-content').innerText), null, 10000);
+  const patUid = await H.evaluate(() => Object.entries(window.__spices.S.members).find(([, m]) => m.name === 'Pat')[0]);
+  await H.click(`[data-rmperson="${patUid}"]`); await H.waitForSelector('#confirm[open]'); await H.click('#confirm-yes');
+  await until(H, ([u, name]) => { const m = window.__spices.S.members; return m[u] && m[u].name === name; }, [patUid, 'Pat'], 10000);
+  await d3.ctx.close();
+});
+
 await check('Host deletes the room completely — friends see "Room not found"', async () => {
   await H.click('[data-tab="host"]');
   await openDanger(H); await H.click('#h-delete'); await H.waitForSelector('#confirm[open]'); await H.click('#confirm-yes');

@@ -154,6 +154,11 @@ function afterSnapshot() {
     const mine = S.members[S.me];
     if (!mine) backend.setMember(code, { name: S.name, status: 'picking', joinedAt: Date.now() }).then(() => backend.addEvent(code, `${S.name} joined 👋`)).catch(fail);
     else if (mine.name !== S.name) backend.setMember(code, { name: S.name, status: mine.status }).catch(() => {});
+  } else if (S.joined && S.got.has('members') && !S.members[S.me] && !S.rejoining) {
+    // the host removed this participant while this browser is still open: come back as a fresh,
+    // empty entry instead of leaving invisible picks behind
+    S.rejoining = true;
+    backend.setMember(code, { name: S.name, status: 'picking', joinedAt: Date.now() }).catch(() => {}).finally(() => { S.rejoining = false; });
   }
   // confetti when everyone present is done
   const mem = Object.entries(S.members);
@@ -544,7 +549,8 @@ function panelPeople() {
       <div class="sub"><b>${money(sub)}</b>${ps.length ? `<small>≈ ${money(split[u]?.total ?? 0)} w/ tax</small>` : ''}</div></header>
       ${ps.length ? `<ul>${ps.sort((a, b) => (a.at || 0) - (b.at || 0)).map((p) => lineHtml(p)).join('')}</ul>` : '<p class="muted">Nothing yet…</p>'}
       <div class="pact">${!mine && ps.length && isOpen() ? `<button class="btn small" data-copyfrom="${u}">I’ll have what ${esc(m.name)}’s having</button>` : ''}
-      ${S.isHost && !mine && ps.length ? `<button class="btn small danger" data-clearperson="${u}">Remove all of ${esc(m.name)}’s items</button>` : ''}</div></section>`;
+      ${S.isHost && !mine && ps.length ? `<button class="btn small danger" data-clearperson="${u}">Remove all of ${esc(m.name)}’s items</button>` : ''}
+      ${S.isHost && !mine ? `<button class="btn small danger" data-rmperson="${u}">Remove person</button>` : ''}</div></section>`;
   });
   return cards.join('') + noteBox();
 }
@@ -572,6 +578,7 @@ function panelHere() {
     const here = S.now - (S.presence[u] || 0) < 45000;
     const me = u === S.me;
     return `<li>${avatar(u, m.name, 'lg')}<div><b>${esc(m.name)}${me ? ' (you)' : ''}</b><small>${here ? '<span class="dot on"></span>here now' : '<span class="dot"></span>away'} · ${STATUS[m.status] || STATUS.picking}</small></div>
+    ${S.isHost && !me ? `<button class="btn small danger" data-rmperson="${u}" aria-label="Remove ${esc(m.name)} from the room">Remove person</button>` : ''}
     ${me ? `<select id="mystatus" aria-label="My status"><option value="picking" ${m.status === 'picking' ? 'selected' : ''}>Picking…</option><option value="done" ${m.status === 'done' ? 'selected' : ''}>Done ✅</option><option value="tea" ${m.status === 'tea' ? 'selected' : ''}>Just here for Thai tea 🧋</option></select>` : ''}</li>`;
   });
   return `<ul class="here">${rows.join('')}</ul><button class="btn small" id="rename">Change my name</button>`;
@@ -629,6 +636,20 @@ async function onPanelClick(e) {
   if ((b = g('[data-hrm]'))) {
     const p = S.picks.find((x) => x.id === b.dataset.hrm); if (!p) return;
     if (await confirmDlg(`Remove ${p.qty}× ${dishById(p.dishId)?.name} from ${S.members[p.uid]?.name}'s list?`, 'Remove line')) { backend.deletePick(code, p.id).catch(fail); logEvent(`${S.name} (host) removed ${dishById(p.dishId)?.name} from ${S.members[p.uid]?.name}'s list`); }
+    return;
+  }
+  if ((b = g('[data-rmperson]'))) {
+    const u = b.dataset.rmperson;
+    if (u === S.me || !S.members[u]) return; // never remove your own current entry
+    const name = S.members[u].name, ps = S.picks.filter((p) => p.uid === u);
+    const items = ps.reduce((n, p) => n + p.qty, 0);
+    const msg = items ? `Remove ${name} and their ${items} item${items === 1 ? '' : 's'} (${money(subtotal(ps))})?` : `Remove ${name}? They have no items.`;
+    if (await confirmDlg(msg, 'Remove person')) {
+      const pickIds = ps.map((p) => p.id);
+      const reactionIds = S.reactions.filter((r) => r.uid === u || pickIds.some((id) => r.target === 'pick:' + id)).map((r) => r.id);
+      backend.removePerson(code, u, { pickIds, reactionIds }).then(() => toast(`Removed ${name}`)).catch(fail);
+      logEvent(`${S.name} (host) removed ${name} from the room`);
+    }
     return;
   }
   if ((b = g('[data-clearperson]'))) {
