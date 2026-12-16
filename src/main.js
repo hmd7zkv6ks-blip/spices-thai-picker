@@ -476,9 +476,9 @@ function submitSheet() {
 }
 
 /* ---- surprise me ---- */
-const POOL = ['Pad Thai', 'Pad See Ew', 'Spicy Basil over Rice (Ka Poa)', 'Green Curry', 'Panang Curry', 'Yellow Curry', 'Prik Khing Curry', 'Thai Fried Rice', 'Spicy Fried Rice', 'Spaghetti Kee Mao', 'Tom Kha', 'Egg Rolls (Vegetables)', 'Fried / Steamed Dumplings (10)', 'Drunken Noodle (Pad Kee Mao)'];
+const POOL = ['206471', '206472', '206425', '206966', '206967', '206968', '206419', '206456', '206459', '206959', '206440', '206436', '206432', '206476']; // dish ids: Pad Thai, Pad See Ew, Spicy Basil, curries, fried rice, Tom Kha, egg rolls, dumplings, drunken noodle
 function surprise() {
-  const pool = MENU.filter((d) => POOL.includes(d.name));
+  const pool = MENU.filter((d) => POOL.includes(d.id));
   const pick = pool[Math.floor(Math.random() * pool.length)];
   const d = $('#roulette'), txt = $('#roulette-text');
   d.showModal();

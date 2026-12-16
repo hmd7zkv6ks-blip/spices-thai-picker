@@ -7,7 +7,7 @@
 //
 //  Fields per dish:
 //    id        unique, never change once people have ordered it
-//    name      shown on cards
+//    name      shown on cards — must match the dish name on spicesthai888.com (Jan 2026 menu PDF)
 //    price     base price in dollars
 //    category  one of the CATEGORIES ids below
 //    desc      short description from the restaurant's menu
@@ -48,23 +48,23 @@ export const MENU = [
   { id:"206411", name:"Broccoli with Choice of Meat", price:13.95, category:"all-day", desc:"Stir fried broccoli with oyster sauce.", spicy:0, tags:[], photo:null, proteins:["Chicken", "Pork", "Beef +3", "Shrimp +2"] },
   { id:"206413", name:"Garlic and Pepper Chicken", price:13.95, category:"all-day", desc:"Chicken stir-fried with garlic and pepper.", spicy:0, tags:[], photo:null },
   { id:"206414", name:"Teriyaki Chicken", price:13.95, category:"all-day", desc:"Chicken stir fried with teriyaki sauce.", spicy:0, tags:[], photo:null },
-  { id:"206415", name:"BBQ Pork", price:13.95, category:"all-day", desc:"Pork marinated in spices Thai secret barbecue sauce.", spicy:0, tags:[], photo:"bbq-pork" },
-  { id:"206416", name:"Spicy Cashew", price:13.95, category:"all-day", desc:"Cashew nuts, fresh veggies and roasted chili.", spicy:1, tags:[], photo:null, proteins:["Chicken", "Pork", "Beef +3", "Shrimp +2"] },
+  { id:"206415", name:"B.B.Q Pork", price:13.95, category:"all-day", desc:"Pork marinated in spices Thai secret barbecue sauce.", spicy:0, tags:[], photo:"bbq-pork" },
+  { id:"206416", name:"Spicy Cashew with Choice of Meat", price:13.95, category:"all-day", desc:"Cashew nuts, fresh veggies and roasted chili.", spicy:1, tags:[], photo:null, proteins:["Chicken", "Pork", "Beef +3", "Shrimp +2"] },
   { id:"206412", name:"Ginger Chicken", price:13.95, category:"all-day", desc:"Stir-fried chicken with ginger, mushroom and onion in ginger sauce.", spicy:0, tags:[], photo:null },
-  { id:"206417", name:"Spicy Mint Leaves", price:13.95, category:"all-day", desc:"Choice of meat beef, pork or chicken stir fried with mint leaves and chili", spicy:1, tags:[], photo:"spicy-mint-leaves", proteins:["Chicken", "Pork", "Beef +3", "Shrimp +2"] },
-  { id:"206418", name:"Spicy Eggplant", price:13.95, category:"all-day", desc:"Stir fried eggplant in black bean sauce with chili and basil sauce.", spicy:1, tags:[], photo:"spicy-eggplant", proteins:["Chicken", "Pork", "Beef +3", "Shrimp +2"] },
-  { id:"206420", name:"Sweet & Sour Chicken", price:13.95, category:"all-day", desc:"Pineapple, onions, carrots, and bell pepper in sweet & sour sauce", spicy:0, tags:[], photo:null },
-  { id:"206419", name:"Prik Khing Curry", price:13.95, category:"all-day", desc:"Seriously spicy down home funky Thai dry red curry with green beans.", spicy:3, tags:[], photo:null },
+  { id:"206417", name:"Spicy Mint Leaves with Choice of Meat", price:13.95, category:"all-day", desc:"Choice of meat beef, pork or chicken stir fried with mint leaves and chili", spicy:1, tags:[], photo:"spicy-mint-leaves", proteins:["Chicken", "Pork", "Beef +3", "Shrimp +2"] },
+  { id:"206418", name:"Spicy Eggplant with Choice of Meat", price:13.95, category:"all-day", desc:"Stir fried eggplant in black bean sauce with chili and basil sauce.", spicy:1, tags:[], photo:"spicy-eggplant", proteins:["Chicken", "Pork", "Beef +3", "Shrimp +2"] },
+  { id:"206420", name:"Sweet Sour Chicken", price:13.95, category:"all-day", desc:"Pineapple, onions, carrots, and bell pepper in sweet & sour sauce", spicy:0, tags:[], photo:null },
+  { id:"206419", name:"Prik Khing Curry with Choice of Meat", price:13.95, category:"all-day", desc:"Seriously spicy down home funky Thai dry red curry with green beans.", spicy:3, tags:[], photo:null },
   { id:"206421", name:"Pepper with Choice of Meat", price:13.95, category:"all-day", desc:"Meat sauteed w/ bell pepper, tomatoes, pineapple, and onions", spicy:0, tags:[], photo:null, proteins:["Chicken", "Pork", "Beef +3", "Shrimp +2"] },
-  { id:"206423", name:"Steamed Fish Fillet, Spicy Basil Sauce, over Rice", price:13.95, category:"all-day", desc:"Steamed fish fillet with spicy basil sauce over rice.", spicy:1, tags:[], photo:"steamed-fish-basil-rice" },
-  { id:"206424", name:"Garlic over Rice", price:13.95, category:"all-day", desc:"Garlic stir-fry over rice with your choice of meat.", spicy:0, tags:[], photo:null, proteins:["Chicken", "Pork", "Beef +3", "Shrimp +2"] },
-  { id:"206425", name:"Spicy Basil over Rice (Ka Poa)", price:13.95, category:"all-day", desc:"Spicy basil stir-fry over rice with your choice of meat.", spicy:1, tags:[], photo:"spicy-basil-rice", proteins:["Chicken", "Pork", "Beef +3", "Shrimp +2"] },
-  { id:"206426", name:"Deep Fried Fish, Sweet & Sour, over Rice", price:13.95, category:"all-day", desc:"Deep-fried fish with sweet and sour sauce, over rice.", spicy:0, tags:[], photo:null },
-  { id:"206427", name:"Spicy Mint Leaf with Ground Chicken over Rice", price:12.95, category:"all-day", desc:"Spicy mint leaf with ground chicken over rice.", spicy:0, tags:[], photo:"spicy-mint-ground-chicken" },
-  { id:"206429", name:"Spicy Bamboo Shoot with Pork over Rice", price:12.95, category:"all-day", desc:"Spicy bamboo shoot with pork over rice.", spicy:0, tags:[], photo:"spicy-bamboo-shoot" },
-  { id:"206430", name:"Garlic Tofu with Bean Sprouts over Rice", price:12.95, category:"all-day", desc:"Garlic tofu with bean sprouts over rice.", spicy:0, tags:["vegetarian"], photo:null },
-  { id:"210221", name:"Stir Fried Pork with Fresh Chili over Rice", price:12.95, category:"all-day", desc:"Stir-fried pork with fresh chili over rice.", spicy:0, tags:[], photo:null },
-  { id:"206431", name:"Cabbage Stir-Fried Pork over Rice", price:12.95, category:"all-day", desc:"Cabbage stir-fried pork over rice.", spicy:0, tags:[], photo:null },
+  { id:"206423", name:"Steamed Fish Fillet with Spicy Basil Sauce over Rice", price:13.95, category:"all-day", desc:"Steamed fish fillet with spicy basil sauce over rice.", spicy:1, tags:[], photo:"steamed-fish-basil-rice" },
+  { id:"206424", name:"Garlic over Rice with Choice of Meat", price:13.95, category:"all-day", desc:"Garlic stir-fry over rice with your choice of meat.", spicy:0, tags:[], photo:null, proteins:["Chicken", "Pork", "Beef +3", "Shrimp +2"] },
+  { id:"206425", name:"Spicy Basil over Rice with Choice of Meat", price:13.95, category:"all-day", desc:"Spicy basil stir-fry over rice with your choice of meat.", spicy:1, tags:[], photo:"spicy-basil-rice", proteins:["Chicken", "Pork", "Beef +3", "Shrimp +2"] },
+  { id:"206426", name:"Deep Fried Fish with Sweet and Sour Sauce", price:13.95, category:"all-day", desc:"Deep-fried fish with sweet and sour sauce, over rice.", spicy:0, tags:[], photo:null },
+  { id:"206427", name:"Spicy Mint Leaf with Ground Chicken Over Rice", price:12.95, category:"all-day", desc:"Spicy mint leaf with ground chicken over rice.", spicy:0, tags:[], photo:"spicy-mint-ground-chicken" },
+  { id:"206429", name:"Spicy Bamboo Shoot with Pork Over Rice", price:12.95, category:"all-day", desc:"Spicy bamboo shoot with pork over rice.", spicy:0, tags:[], photo:"spicy-bamboo-shoot" },
+  { id:"206430", name:"Garlic Tofu with Bean Sprouts Over Rice", price:12.95, category:"all-day", desc:"Garlic tofu with bean sprouts over rice.", spicy:0, tags:["vegetarian"], photo:null },
+  { id:"210221", name:"Stir Fried Pork with Fresh Chili Over Rice", price:12.95, category:"all-day", desc:"Stir-fried pork with fresh chili over rice.", spicy:0, tags:[], photo:null },
+  { id:"206431", name:"Cabbage Stir Fried Pork Over Rice", price:12.95, category:"all-day", desc:"Cabbage stir-fried pork over rice.", spicy:0, tags:[], photo:null },
   { id:"206432", name:"Fried / Steamed Dumplings (10)", price:10.95, category:"appetizers", desc:"Minced chicken and veggies served with special sauce.", spicy:0, tags:[], photo:"dumplings", spice:false },
   { id:"206433", name:"Fried Tofu", price:10.95, category:"appetizers", desc:"Deep fried bean curd served with sweet sauce and crushed peanut", spicy:0, tags:["vegetarian", "peanuts"], photo:"fried-tofu", spice:false },
   { id:"206434", name:"Satay Chicken (5)", price:12.95, category:"appetizers", desc:"Chicken marinated with herbs and spices, grilled on skewer served with peanut sauce and cucumber sauce", spicy:0, tags:["peanuts"], photo:"satay-chicken", spice:false },
@@ -95,7 +95,7 @@ export const MENU = [
   { id:"206463", name:"Chinese Broccoli & Crispy Pork Fried Rice", price:16.95, category:"fried-rice", desc:"Fried rice w/oyster sauce, Chinese broccoli and crispy pork", spicy:0, tags:[], photo:null },
   { id:"206464", name:"Red Curry Fried Rice", price:16.95, category:"fried-rice", desc:"Fried rice w/red curry powder, vegetable, and choice of meat", spicy:1, tags:[], photo:null, proteins:["Chicken", "Pork", "Beef +3", "Shrimp +2"] },
   { id:"206465", name:"Green Curry Fried Rice", price:16.95, category:"fried-rice", desc:"Fried rice w/ green curry powder, vegetable, and choice of meat", spicy:1, tags:[], photo:null, proteins:["Chicken", "Pork", "Beef +3", "Shrimp +2"] },  // NOTE: PDF (1-12-26) lists Red/Green Curry Fried Rice together at $15.95; online menu says $16.95.
-  { id:"206468", name:"Prik Khing Curry Fried Rice", price:15.95, category:"fried-rice", desc:"Fried rice w/green bean and red curry paste.", spicy:1, tags:[], photo:"prik-khing-fried-rice" },
+  { id:"206468", name:"Prikking Curry Fried Rice", price:15.95, category:"fried-rice", desc:"Fried rice w/green bean and red curry paste.", spicy:1, tags:[], photo:"prik-khing-fried-rice" },
   { id:"206469", name:"Spicy Fried Rice with Crispy Pork", price:16.95, category:"fried-rice", desc:"Spicy fried rice with crispy pork.", spicy:1, tags:[], photo:null },
   { id:"206471", name:"Pad Thai", price:13.95, category:"noodle", desc:"Thin noodle with egg, bean sprouts, green onions, and choice of meat.", spicy:0, tags:["popular"], photo:"pad-thai", proteins:["Chicken", "Pork", "Beef +3", "Shrimp +2", "Fish +2", "Seafood +4"] },
   { id:"206472", name:"Pad See Ew", price:13.95, category:"noodle", desc:"Flat noodle with egg, broccoli, black soy sauce, and choice of meat.", spicy:0, tags:[], photo:"pad-see-ew", proteins:["Chicken", "Pork", "Beef +3", "Shrimp +2", "Fish +2", "Seafood +4"] },
@@ -118,17 +118,17 @@ export const MENU = [
   { id:"206972", name:"Crispy Catfish with Spicy Sauce", price:16.95, category:"main", desc:"Sliced catfish deep fried and topped with spicy chili sauce.", spicy:1, tags:[], photo:null },
   { id:"206973", name:"Fried Fish Fillet with Chili Sauce", price:16.95, category:"main", desc:"Fried fish fillet topped with red chili sauce.", spicy:1, tags:[], photo:null },
   { id:"206975", name:"Red Sea", price:17.95, category:"main", desc:"Shrimp, scallops, crab, squid, fish, and mussels pan fried with spicy sauce.", spicy:1, tags:[], photo:null },
-  { id:"206976", name:"Deep Fried Fish Fillet with Mixed Vegetables", price:16.95, category:"main", desc:"Deep-fried fish fillet with mixed vegetables.", spicy:0, tags:[], photo:null },
-  { id:"206977", name:"Steamed Fish Fillet with Mixed Vegetables", price:16.95, category:"main", desc:"Steamed fish fillet with mixed vegetables.", spicy:0, tags:[], photo:null },
-  { id:"206979", name:"Mixed Vegetables (Main Course)", price:15.95, category:"main", desc:"Mixed vegetables with chicken, pork or tofu.", spicy:0, tags:["vegetarian"], photo:null, proteins:["Chicken", "Pork", "Tofu"] },
-  { id:"206980", name:"Spicy Garlic Shrimp", price:15.95, category:"main", desc:"Sauteed shrimp with garlic, mushrooms, and seasoning on a bed of cabbage.", spicy:1, tags:[], photo:null },
+  { id:"206976", name:"Deep Fried Fish Fillet W/ Mixed Vegetables", price:16.95, category:"main", desc:"Deep-fried fish fillet with mixed vegetables.", spicy:0, tags:[], photo:null },
+  { id:"206977", name:"Steamed Fish Fillet W/ Mixed Vegetables", price:16.95, category:"main", desc:"Steamed fish fillet with mixed vegetables.", spicy:0, tags:[], photo:null },
+  { id:"206979", name:"Mixed Vegetables W/ Chicken, Pork, Tofu", price:15.95, category:"main", desc:"Mixed vegetables with chicken, pork or tofu.", spicy:0, tags:["vegetarian"], photo:null, proteins:["Chicken", "Pork", "Tofu"] },
+  { id:"206980", name:"Spicy Garlic Shrimps", price:15.95, category:"main", desc:"Sauteed shrimp with garlic, mushrooms, and seasoning on a bed of cabbage.", spicy:1, tags:[], photo:null },
   { id:"206981", name:"Spicy Bamboo Shoot", price:15.95, category:"main", desc:"Stir fried choice of meat with bamboo shoot. fresh basil leaves, and onion.", spicy:1, tags:[], photo:"spicy-bamboo-shoot", proteins:["Chicken", "Pork", "Beef +3", "Shrimp +2", "Fish +2", "Seafood +4"] },
   { id:"206982", name:"Cabbage Stir Fried", price:15.95, category:"main", desc:"Stir-fried cabbage dish.", spicy:0, tags:[], photo:null },
   { id:"206984", name:"Brown Rice", price:2.95, category:"drinks-sides", desc:"Brown rice.", spicy:0, tags:[], photo:null, spice:false },
   { id:"206985", name:"Coconut Rice", price:3.75, category:"drinks-sides", desc:"Coconut rice.", spicy:0, tags:[], photo:"coconut-rice", spice:false },
   { id:"351700", name:"Mango with Sticky Rice", price:12.95, category:"drinks-sides", desc:"Mango with sticky rice.", spicy:0, tags:[], photo:"mango-sticky-rice", spice:false },
   { id:"206989", name:"Thai Iced Tea", price:2.75, category:"drinks-sides", desc:"Thai iced tea.", spicy:0, tags:[], photo:"thai-iced-tea", spice:false },
-  { id:"206988", name:"Soda (16 oz)", price:2.75, category:"drinks-sides", desc:"Soda: Coke, Fanta, Dr. Pepper or Sprite (per the 2025 menu).", spicy:0, tags:[], photo:null, spice:false },  // NOTE: PDF lists $2.50; online menu says $2.75.
+  { id:"206988", name:"Soda", price:2.75, category:"drinks-sides", desc:"Soda: Coke, Fanta, Dr. Pepper or Sprite (per the 2025 menu).", spicy:0, tags:[], photo:null, spice:false },  // NOTE: PDF lists $2.50; online menu says $2.75.
   { id:"206983", name:"Steamed Rice (Small)", price:1.99, category:"drinks-sides", desc:"Steamed jasmine rice, small.", spicy:0, tags:[], photo:null, spice:false },
   { id:"206983L", name:"Steamed Rice (Large)", price:3.50, category:"drinks-sides", desc:"Steamed jasmine rice, large.", spicy:0, tags:[], photo:null, spice:false },  // NOTE: Large size comes from the 1-12-26 PDF; the online menu lists only small.
 ];

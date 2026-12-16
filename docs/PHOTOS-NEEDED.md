@@ -3,8 +3,8 @@
 Photo coverage: **35 of 87** dishes have a real photo (restaurant website + Yelp customer photos).
 
 Held back on purpose (wrong-dish photo is worse than an emoji card):
-- `206414` Teriyaki Chicken — the Yelp image URL returned 403 on direct download.
-- `206448` Spicy Thai Chicken Noodle Soup — the supplied image shows dry stir-fried rice noodles (Pad Thai-looking), not a soup. Needs a real soup photo.
+- `206414` Teriyaki Chicken
+- `206448` Spicy Thai Chicken Noodle Soup
 
 **If you can save more photos** (Yelp: open the photo → right-click/long-press → Save image), name each file with the dish **id** below (e.g. `206414.jpg`) and hand them over — they get resized to WebP and wired into `src/menu.js`.
 
@@ -54,10 +54,10 @@ Held back on purpose (wrong-dish photo is worse than an emoji card):
 - `206972` Crispy Catfish with Spicy Sauce
 - `206973` Fried Fish Fillet with Chili Sauce
 - `206975` Red Sea
-- `206976` Deep Fried Fish Fillet with Mixed Vegetables
-- `206977` Steamed Fish Fillet with Mixed Vegetables
-- `206979` Mixed Vegetables (Main Course)
-- `206980` Spicy Garlic Shrimp
+- `206976` Deep Fried Fish Fillet W/ Mixed Vegetables
+- `206977` Steamed Fish Fillet W/ Mixed Vegetables
+- `206979` Mixed Vegetables W/ Chicken, Pork, Tofu
+- `206980` Spicy Garlic Shrimps
 - `206982` Cabbage Stir Fried
 
 **All Day Special**
@@ -66,20 +66,20 @@ Held back on purpose (wrong-dish photo is worse than an emoji card):
 - `206411` Broccoli with Choice of Meat
 - `206413` Garlic and Pepper Chicken
 - `206414` Teriyaki Chicken
-- `206416` Spicy Cashew
+- `206416` Spicy Cashew with Choice of Meat
 - `206412` Ginger Chicken
-- `206420` Sweet & Sour Chicken
-- `206419` Prik Khing Curry
+- `206420` Sweet Sour Chicken
+- `206419` Prik Khing Curry with Choice of Meat
 - `206421` Pepper with Choice of Meat
-- `206424` Garlic over Rice
-- `206426` Deep Fried Fish, Sweet & Sour, over Rice
-- `206430` Garlic Tofu with Bean Sprouts over Rice
-- `210221` Stir Fried Pork with Fresh Chili over Rice
-- `206431` Cabbage Stir-Fried Pork over Rice
+- `206424` Garlic over Rice with Choice of Meat
+- `206426` Deep Fried Fish with Sweet and Sour Sauce
+- `206430` Garlic Tofu with Bean Sprouts Over Rice
+- `210221` Stir Fried Pork with Fresh Chili Over Rice
+- `206431` Cabbage Stir Fried Pork Over Rice
 
 **Drinks & Sides**
 
 - `206984` Brown Rice
-- `206988` Soda (16 oz)
+- `206988` Soda
 - `206983` Steamed Rice (Small)
 - `206983L` Steamed Rice (Large)
