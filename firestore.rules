@@ -5,99 +5,145 @@ rules_version = '2';
 // * Friends can only create/change/delete THEIR OWN picks; only the host can lock,
 //   change times, or remove other people's items.
 // * The host proves they are the host with the secret key in their link.
+//
+// NOTE: deliberately "flat" — no helper functions with parameters. The production rules
+// engine rejected writes that went through a parameterised helper (the local emulator
+// did not), so every check is written out inline.
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() { return request.auth != null; }
-    function roomDoc(r) { return /databases/$(database)/documents/rooms/$(r); }
-    function isHost(r) {
-      return signedIn() && exists(/databases/$(database)/documents/rooms/$(r)/hosts/$(request.auth.uid));
-    }
-    // order is open = not locked and deadline not passed
-    function open(r) {
-      let d = get(roomDoc(r)).data;
-      return d.locked == false && (d.deadlineAt == null || request.time.toMillis() < d.deadlineAt);
-    }
-    function s(v, n) { return v is string && v.size() <= n; }
-    function mine() { return signedIn() && request.resource.data.uid == request.auth.uid; }
 
     match /rooms/{room} {
       allow get: if signedIn();           // need the code to read it
       allow list: if false;               // never list rooms
+
       allow create: if signedIn()
         && room.matches('THAI-[A-Z2-9]{8}')
-        && !exists(roomDoc(room))
+        && !exists(/databases/$(database)/documents/rooms/$(room))
+        && exists(/databases/$(database)/documents/rooms/$(room)/private/host)
         && request.resource.data.keys().hasOnly(['createdAt','expiresAt','locked','pickupAt','deadlineAt','payApp','payHandle','hostName'])
         && request.resource.data.locked == false
         && request.resource.data.expiresAt is timestamp
         && request.resource.data.expiresAt < request.time + duration.value(15, 'd')
-        && s(request.resource.data.hostName, 30);
-      allow update: if isHost(room)
+        && request.resource.data.hostName is string
+        && request.resource.data.hostName.size() <= 30;
+
+      allow update: if signedIn()
+        && exists(/databases/$(database)/documents/rooms/$(room)/hosts/$(request.auth.uid))
         && request.resource.data.keys().hasOnly(['createdAt','expiresAt','locked','pickupAt','deadlineAt','payApp','payHandle','hostName'])
         && request.resource.data.expiresAt == resource.data.expiresAt
         && request.resource.data.createdAt == resource.data.createdAt
-        && s(request.resource.data.hostName, 30) && s(request.resource.data.payHandle, 60);
-      allow delete: if isHost(room);
+        && request.resource.data.hostName is string && request.resource.data.hostName.size() <= 30
+        && request.resource.data.payHandle is string && request.resource.data.payHandle.size() <= 60;
+
+      allow delete: if signedIn()
+        && exists(/databases/$(database)/documents/rooms/$(room)/hosts/$(request.auth.uid));
 
       // Secret host key. Nobody can read it; it is only compared inside rules.
       match /private/{doc} {
         allow read, update: if false;
-        allow delete: if isHost(room);
-        allow create: if signedIn() && doc == 'host' && !exists(roomDoc(room)) && s(request.resource.data.key, 64);
+        allow create: if signedIn()
+          && doc == 'host'
+          && !exists(/databases/$(database)/documents/rooms/$(room))
+          && request.resource.data.key is string
+          && request.resource.data.key.size() <= 64;
+        allow delete: if signedIn()
+          && exists(/databases/$(database)/documents/rooms/$(room)/hosts/$(request.auth.uid));
       }
+
       // A device becomes host by writing a doc with the correct key (only they can read it back).
       match /hosts/{uid} {
         allow read, delete: if signedIn() && request.auth.uid == uid;
         allow create: if signedIn() && request.auth.uid == uid
-          && getAfter(/databases/$(database)/documents/rooms/$(room)/private/host).data.key == request.resource.data.key;
+          && get(/databases/$(database)/documents/rooms/$(room)/private/host).data.key == request.resource.data.key;
       }
 
       match /members/{uid} {
         allow read: if signedIn();
-        allow create: if signedIn() && request.auth.uid == uid && existsAfter(roomDoc(room))
-          && s(request.resource.data.name, 30) && request.resource.data.status in ['picking','done','tea'];
+        allow create: if signedIn() && request.auth.uid == uid
+          && exists(/databases/$(database)/documents/rooms/$(room))
+          && request.resource.data.name is string && request.resource.data.name.size() <= 30
+          && request.resource.data.status in ['picking','done','tea'];
         allow update: if signedIn() && request.auth.uid == uid
-          && s(request.resource.data.name, 30) && request.resource.data.status in ['picking','done','tea']
-          && (open(room) || request.resource.data.status == resource.data.status);
-        allow delete: if (signedIn() && request.auth.uid == uid) || isHost(room);
+          && request.resource.data.name is string && request.resource.data.name.size() <= 30
+          && request.resource.data.status in ['picking','done','tea']
+          && (request.resource.data.status == resource.data.status
+              || (get(/databases/$(database)/documents/rooms/$(room)).data.locked == false
+                  && (get(/databases/$(database)/documents/rooms/$(room)).data.deadlineAt == null
+                      || request.time.toMillis() < get(/databases/$(database)/documents/rooms/$(room)).data.deadlineAt)));
+        allow delete: if signedIn() && (request.auth.uid == uid
+          || exists(/databases/$(database)/documents/rooms/$(room)/hosts/$(request.auth.uid)));
       }
 
       match /presence/{uid} {
         allow read: if signedIn();
         allow create, update: if signedIn() && request.auth.uid == uid;
-        allow delete: if (signedIn() && request.auth.uid == uid) || isHost(room);
+        allow delete: if signedIn() && (request.auth.uid == uid
+          || exists(/databases/$(database)/documents/rooms/$(room)/hosts/$(request.auth.uid)));
       }
 
       match /picks/{pick} {
-        function validPick() {
-          let d = request.resource.data;
-          return d.keys().hasOnly(['uid','dishId','protein','spice','notes','qty','at','expiresAt'])
-            && s(d.dishId, 20) && s(d.protein, 40) && s(d.notes, 140)
-            && d.spice is int && d.spice >= 0 && d.spice <= 4
-            && d.qty is int && d.qty >= 1 && d.qty <= 20;
-        }
         allow read: if signedIn();
-        allow create: if mine() && open(room) && validPick();
-        allow update: if mine() && resource.data.uid == request.auth.uid && open(room) && validPick();
-        allow delete: if (signedIn() && resource.data.uid == request.auth.uid && open(room)) || isHost(room);
+        // create/update: your own pick, order open (not locked, deadline not passed), sane values
+        allow create: if signedIn()
+          && request.resource.data.uid == request.auth.uid
+          && get(/databases/$(database)/documents/rooms/$(room)).data.locked == false
+          && (get(/databases/$(database)/documents/rooms/$(room)).data.deadlineAt == null
+              || request.time.toMillis() < get(/databases/$(database)/documents/rooms/$(room)).data.deadlineAt)
+          && request.resource.data.keys().hasOnly(['uid','dishId','protein','spice','notes','qty','at','expiresAt'])
+          && request.resource.data.dishId is string && request.resource.data.dishId.size() <= 20
+          && request.resource.data.protein is string && request.resource.data.protein.size() <= 40
+          && request.resource.data.notes is string && request.resource.data.notes.size() <= 140
+          && request.resource.data.spice is int && request.resource.data.spice >= 0 && request.resource.data.spice <= 4
+          && request.resource.data.qty is int && request.resource.data.qty >= 1 && request.resource.data.qty <= 20;
+        allow update: if signedIn()
+          && request.resource.data.uid == request.auth.uid
+          && resource.data.uid == request.auth.uid
+          && get(/databases/$(database)/documents/rooms/$(room)).data.locked == false
+          && (get(/databases/$(database)/documents/rooms/$(room)).data.deadlineAt == null
+              || request.time.toMillis() < get(/databases/$(database)/documents/rooms/$(room)).data.deadlineAt)
+          && request.resource.data.keys().hasOnly(['uid','dishId','protein','spice','notes','qty','at','expiresAt'])
+          && request.resource.data.dishId is string && request.resource.data.dishId.size() <= 20
+          && request.resource.data.protein is string && request.resource.data.protein.size() <= 40
+          && request.resource.data.notes is string && request.resource.data.notes.size() <= 140
+          && request.resource.data.spice is int && request.resource.data.spice >= 0 && request.resource.data.spice <= 4
+          && request.resource.data.qty is int && request.resource.data.qty >= 1 && request.resource.data.qty <= 20;
+        // delete: your own pick while the order is open, or the host any time
+        allow delete: if signedIn()
+          && ((resource.data.uid == request.auth.uid
+                && get(/databases/$(database)/documents/rooms/$(room)).data.locked == false
+                && (get(/databases/$(database)/documents/rooms/$(room)).data.deadlineAt == null
+                    || request.time.toMillis() < get(/databases/$(database)/documents/rooms/$(room)).data.deadlineAt))
+              || exists(/databases/$(database)/documents/rooms/$(room)/hosts/$(request.auth.uid)));
       }
 
       match /events/{ev} {
         allow read: if signedIn();
-        allow create: if mine() && s(request.resource.data.text, 200) && request.resource.data.at is int;
-        allow delete: if isHost(room);
+        allow create: if signedIn()
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.text is string && request.resource.data.text.size() <= 200
+          && request.resource.data.at is int;
+        allow delete: if signedIn()
+          && exists(/databases/$(database)/documents/rooms/$(room)/hosts/$(request.auth.uid));
       }
 
       match /reactions/{r} {
         allow read: if signedIn();
-        allow create: if mine() && s(request.resource.data.target, 60) && request.resource.data.emoji in ['❤️','🔥','🤤'];
-        allow delete: if signedIn() && resource.data.uid == request.auth.uid || isHost(room);
+        allow create: if signedIn()
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.target is string && request.resource.data.target.size() <= 60
+          && request.resource.data.emoji in ['❤️','🔥','🤤'];
+        allow delete: if signedIn() && (resource.data.uid == request.auth.uid
+          || exists(/databases/$(database)/documents/rooms/$(room)/hosts/$(request.auth.uid)));
       }
 
       match /notes/{uid} {
         allow read: if signedIn();
-        allow write: if signedIn() && request.auth.uid == uid && s(request.resource.data.text, 200);
-        allow delete: if signedIn() && (request.auth.uid == uid || isHost(room));
+        allow create, update: if signedIn() && request.auth.uid == uid
+          && request.resource.data.text is string && request.resource.data.text.size() <= 200;
+        allow delete: if signedIn() && (request.auth.uid == uid
+          || exists(/databases/$(database)/documents/rooms/$(room)/hosts/$(request.auth.uid)));
       }
     }
   }

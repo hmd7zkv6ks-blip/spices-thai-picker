@@ -57,7 +57,12 @@ function confirmDlg(message, yes = 'Yes, do it') {
     d.oncancel = () => res(false); d.showModal();
   });
 }
-const fail = (e) => { console.warn(e); toast(String(e?.message || e).includes('permission') ? 'Not allowed — the order may be locked 🔒' : 'Could not save — will retry if offline'); };
+const fail = (e) => {
+  console.error('[spices] write failed:', e?.code, e?.message || e);
+  const msg = String(e?.code || e?.message || e);
+  if (msg.includes('permission')) toast(S.room?.locked ? 'Order locked 🔒' : `Not allowed (${e?.code || 'permission-denied'}) — if this keeps happening, tell the host`, 5000);
+  else toast(`Could not save (${msg.slice(0, 60)}) — will retry if offline`, 4000);
+};
 
 /* ---------------- boot ---------------- */
 async function boot() {

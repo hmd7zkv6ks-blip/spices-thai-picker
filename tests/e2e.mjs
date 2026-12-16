@@ -154,6 +154,15 @@ await check('Grouped by person: Alex $39.65, Sam $40.15', async () => {
   has(alexCard, '$39.65'); has(samCard, '$40.15');
 });
 
+await check('Group note + ❤️ reaction sync live and are accepted by the rules', async () => {
+  await A.click('#open-panel'); await A.waitForSelector('#panel[open]');
+  await A.fill('#gn', 'extra napkins pls'); await A.locator('#gn').dispatchEvent('change');
+  await A.locator('.person.me .ln', { hasText: 'Pad Thai' }).locator('[data-prx]').first().click();
+  await until(H, () => /extra napkins pls/.test(document.querySelector('#p-content').innerText));
+  await until(H, () => /❤️\s*1/.test(document.querySelector('.person').closest('#p-content').innerText));
+  await A.click('#panel [data-close]');
+});
+
 await check('Grouped by dish shows total quantity per dish+protein+spice', async () => {
   await H.click('[data-tab="dish"]');
   const t = await panelText(H);
@@ -212,7 +221,7 @@ await check('Copy combined phone order — exact format', async () => {
   has(txt, /^🌶️ Spices Thai Kitchen — pickup order\nPickup: Thu Dec 17, 6:50 PM · Name: Alvin\n/);
   has(txt, '• 2x Pad Thai — Chicken, Medium'); has(txt, '• 1x Pad Thai — Chicken, Thai hot, no peanuts');
   has(txt, '• 1x Green Curry — Shrimp, Thai hot'); has(txt, '• 4x Thai Iced Tea'); has(txt, '• 1x Egg Rolls (Vegetables)');
-  has(txt, /Est\. subtotal \$79\.80 before tax$/);
+  has(txt, /Est\. subtotal \$79\.80 before tax\nNotes: extra napkins pls$/);
 });
 await check('Copy per-person totals — exact format', async () => {
   await H.click('#c-person');
