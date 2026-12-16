@@ -179,8 +179,8 @@ function shell() {
   </div>
   <main id="list" class="list"></main>
   <footer class="foot">
-    <p>Prices may differ in store — final total confirmed when ordering. Photos from Yelp.</p>
-    <p>Food photos via <a href="${RESTAURANT.yelp}" target="_blank" rel="noopener">Yelp — Spices Thai Kitchen, Arcadia</a>${' '}· dish photos shown are from the restaurant's own site. Tax shown is an estimate (~10.25%).</p>
+    <p>Prices may differ in store — final total confirmed when ordering. Tax shown is an estimate (~10.25%).</p>
+    <p>Food photos are from the restaurant's own website (spicesthai888.com); dishes without a photo show an emoji card. See reviews &amp; more photos on <a href="${RESTAURANT.yelp}" target="_blank" rel="noopener">Yelp — Spices Thai Kitchen, Arcadia</a>.</p>
     <p class="fine">Picks are shared only with people who have this room's link and auto-delete. Only your display name and food picks are stored.</p>
   </footer>
   <nav class="bar" id="bar" aria-label="My order"></nav>`;
