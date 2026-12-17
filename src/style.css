@@ -197,3 +197,9 @@ dialog[open] ~ #toast { z-index: 200; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* "you already have this" banner in the dish sheet */
+.have { background: #e4f3e8; border: 2px solid var(--green); border-radius: 16px; padding: 10px 12px; display: grid; gap: 6px; font-weight: 700; }
+.have[hidden] { display: none; }
+.have small { font-weight: 600; color: var(--muted); }
+.have .btn { justify-self: start; }
