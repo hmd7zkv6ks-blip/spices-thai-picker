@@ -347,6 +347,16 @@ function addPick(dish, o, fromEl) {
   chiliPop(fromEl); schedule();
 }
 
+// remove my own line(s) outright (used by the dish sheet, "Clear my items")
+function removeMyPicks(ids, label) {
+  if (!isOpen()) return toast('Order is closed 🔒');
+  if (!ids.length) return;
+  S.picks = S.picks.filter((p) => !ids.includes(p.id));
+  ids.forEach((id) => backend.deletePick(code, id).catch(fail));
+  logEvent(`${S.name} removed ${label}`);
+  schedule();
+}
+
 function changeQty(p, delta) {
   if (!isOpen()) return toast('Order is closed 🔒');
   const q = p.qty + delta, dish = dishById(p.dishId);
@@ -403,6 +413,7 @@ function openSheet(id, editPick) {
       <button class="x" data-close aria-label="Close">✕</button>
       <div class="big">${big ? `<img src="${big}" alt="${esc(dish.name)}" decoding="async">` : `<div class="ph big-ph" role="img" aria-label="${esc(dish.name)}"><span>${catEmoji(dish)}</span><small>No photo of this dish yet</small></div>`}</div>
       <h2>${esc(dish.name)} <span class="price" id="s-price"></span></h2>
+      <div id="s-have" class="have" hidden></div>
       <p class="desc">${esc(dish.desc)}</p>
       <p class="tags">${dish.spicy ? '<span>🌶️ Spicy</span>' : ''}${dish.tags.includes('vegetarian') ? '<span>🥦 Vegetarian-friendly</span>' : ''}${dish.tags.includes('popular') ? '<span>⭐ Most liked</span>' : ''}${dish.tags.includes('peanuts') ? '<span class="warnb">🥜 Contains peanuts — tap “No peanuts” below if needed</span>' : ''}</p>
       <div id="s-who" class="whorow"></div>
@@ -430,7 +441,7 @@ function openSheet(id, editPick) {
     sheet.notes = parts.join(', '); $('#s-notes').value = sheet.notes; syncSheet();
   });
   $('#s-notes').addEventListener('input', (e) => { sheet.notes = e.target.value; syncSheet(true); });
-  $('#s-minus').onclick = () => { sheet.qty = Math.max(1, sheet.qty - 1); syncSheet(); };
+  $('#s-minus').onclick = () => { sheet.qty = Math.max(sheet.editId ? 0 : 1, sheet.qty - 1); syncSheet(); }; // editing: 0 = remove
   $('#s-plus').onclick = () => { sheet.qty = Math.min(20, sheet.qty + 1); syncSheet(); };
   $('#s-add').onclick = submitSheet;
 }
@@ -445,13 +456,25 @@ function syncSheet(skipNotes) {
   $('#s-qty').textContent = sheet.qty;
   const unit = unitPrice(sheet.dish, sheet.protein);
   $('#s-price').textContent = money(unit);
-  $('#s-add').textContent = `${sheet.editId ? 'Update my order' : 'Add to my order'} · ${money(unit * sheet.qty)}`;
+  const zero = !!sheet.editId && sheet.qty === 0; // editing a line and stepped down to 0
+  $('#s-add').textContent = zero ? 'Remove from my order' : `${sheet.editId ? 'Update my order' : 'Add to my order'} · ${money(unit * sheet.qty)}`;
+  $('#s-add').classList.toggle('primary', !zero); $('#s-add').classList.toggle('danger', zero);
   $('#s-add').disabled = !isOpen();
 }
 
 function refreshSheetMeta() {
   if (!sheet) return;
   const id = sheet.dish.id;
+  // "You already have N× this" + one obvious Remove button
+  const have = $('#s-have'), mineLines = myPicks().filter((p) => p.dishId === id);
+  const lines = sheet.editId ? mineLines.filter((p) => p.id === sheet.editId) : mineLines;
+  if (lines.length) {
+    const n = lines.reduce((t, p) => t + p.qty, 0);
+    const detail = !sheet.editId && lines.length > 1 ? `<small>${lines.map((p) => `${p.qty}× ${esc(optionText(p) || 'plain')}`).join(' · ')}</small>` : '';
+    have.innerHTML = `<span>✅ ${sheet.editId ? 'This line is in your order' : 'You already have'} <b>${n}×</b>${sheet.editId ? '' : ' of this'}</span>${detail}<button type="button" class="btn danger small" id="s-remove" ${isOpen() ? '' : 'disabled'}>${lines.length > 1 ? `Remove all ${n}× from my order` : 'Remove from my order'}</button>`;
+    have.hidden = false;
+    $('#s-remove').onclick = () => { const name = sheet.dish.name; removeMyPicks(lines.map((p) => p.id), name); sheet = null; $('#sheet').close(); toast(`Removed ${name}`); };
+  } else { have.hidden = true; have.innerHTML = ''; }
   const who = [...new Set(S.picks.filter((p) => p.dishId === id && p.uid !== S.me).map((p) => p.uid))];
   $('#s-who').innerHTML = who.length ? `${who.map((u) => avatar(u, S.members[u]?.name)).join('')}<span>${esc(who.map((u) => S.members[u]?.name).filter(Boolean).join(' + '))} got this</span>` : '';
   const rb = $('#s-react');
@@ -468,6 +491,7 @@ function react(target, emoji) {
 function submitSheet() {
   if (!isOpen()) return toast('Order is closed 🔒');
   const { dish, editId } = sheet;
+  if (editId && sheet.qty === 0) { removeMyPicks([editId], dish.name); sheet = null; $('#sheet').close(); toast(`Removed ${dish.name}`); return; }
   const np = { dishId: dish.id, protein: sheet.protein, spice: dish.spice === false ? 0 : sheet.spice, notes: sheet.notes.trim(), qty: sheet.qty };
   if (editId) {
     const old = S.picks.find((p) => p.id === editId);
@@ -549,6 +573,7 @@ function panelPeople() {
       <div class="sub"><b>${money(sub)}</b>${ps.length ? `<small>≈ ${money(split[u]?.total ?? 0)} w/ tax</small>` : ''}</div></header>
       ${ps.length ? `<ul>${ps.sort((a, b) => (a.at || 0) - (b.at || 0)).map((p) => lineHtml(p)).join('')}</ul>` : '<p class="muted">Nothing yet…</p>'}
       <div class="pact">${!mine && ps.length && isOpen() ? `<button class="btn small" data-copyfrom="${u}">I’ll have what ${esc(m.name)}’s having</button>` : ''}
+      ${mine && ps.length && isOpen() ? `<button class="btn small danger" data-clearmine>Clear my items</button>` : ''}
       ${S.isHost && !mine && ps.length ? `<button class="btn small danger" data-clearperson="${u}">Remove all of ${esc(m.name)}’s items</button>` : ''}
       ${S.isHost && !mine ? `<button class="btn small danger" data-rmperson="${u}">Remove person</button>` : ''}</div></section>`;
   });
@@ -632,6 +657,15 @@ async function onPanelClick(e) {
     return toast(`Added ${S.members[b.dataset.copyfrom]?.name}’s picks to yours 😋`);
   }
   if (g('#rename')) { const n = (prompt('Your name', S.name) || '').trim().slice(0, 30); if (n) { S.name = n; ls.set('spices:name', n); backend.setMember(code, { name: n, status: S.members[S.me]?.status || 'picking' }).catch(fail); } return; }
+  if (g('[data-clearmine]')) {
+    const ps = myPicks(); if (!ps.length) return;
+    const items = ps.reduce((n, p) => n + p.qty, 0);
+    if (await confirmDlg(`Remove all ${items} item${items === 1 ? '' : 's'} (${money(subtotal(ps))}) from your order?`, 'Clear my items')) {
+      removeMyPicks(ps.map((p) => p.id), 'all their items');
+      toast('Your items are cleared');
+    }
+    return;
+  }
   if (!S.isHost) return;
   if ((b = g('[data-hrm]'))) {
     const p = S.picks.find((x) => x.id === b.dataset.hrm); if (!p) return;

@@ -10,6 +10,7 @@ try { pw = require('playwright'); } catch { pw = require(execSync('npm root -g')
 const { chromium, devices } = pw;
 
 const PORT = 5174, BASE = `http://127.0.0.1:${PORT}/`;
+const NEVER = ['THAI-7UR6RCC9', 'THAI-RQ6BWCGQ']; // real rooms — tests only ever use freshly generated random codes
 const results = [];
 const check = async (name, fn) => {
   try { const detail = await fn(); results.push([name, 'PASS', detail || '']); console.log(`  PASS  ${name}${detail ? '  — ' + detail : ''}`); }
@@ -49,6 +50,7 @@ await check('Host creates a room and gets a friends link without the host key', 
   await H.waitForSelector('.card');
   const u = new URL(H.url());
   code = u.searchParams.get('room');
+  if (NEVER.includes(code)) throw new Error('refusing to run against a real room: ' + code);
   if (!/^THAI-[A-Z2-9]{8}$/.test(code)) throw new Error('bad room code ' + code);
   if (!u.searchParams.get('host')) throw new Error('host url has no host key');
   friendUrl = `${BASE}?room=${code}`;
@@ -251,6 +253,76 @@ await check('Host unlocks → friend can edit again; clear room empties everythi
   await until(S, () => !document.querySelector(`[data-inc="206989"]`).disabled);
   await openDanger(H); await H.click('#h-clear'); await H.waitForSelector('#confirm[open]'); await H.click('#confirm-yes');
   await until(A, () => [...document.querySelectorAll('[data-qty]')].every((o) => o.textContent === '0'));
+});
+
+// ---- a friend can remove their OWN picks (the "I can't remove my stuff" bug) ----
+const qtyOf = (pg, id) => pg.locator(`.card[data-id="${id}"] [data-qty]`).innerText();
+const qtyIs = (pg, id, n) => pg.waitForFunction(([i, q]) => document.querySelector(`.card[data-id="${i}"] [data-qty]`).textContent === String(q), [id, n], { timeout: 6000 }); // card redraws on the next frame
+const hostSees = async (re, want) => { await H.click('[data-tab="people"]'); await until(H, ([src, w]) => new RegExp(src).test(document.querySelector('#p-content').innerText) === w, [re.source, want], 8000); };
+await check('Tap a dish you already picked → "You already have 2×" + one obvious Remove button; one tap removes it', async () => {
+  await openDish(A, D.padThai); await A.click('[data-prot="Chicken"]'); await A.click('[data-spice="2"]'); await A.click('#s-plus'); await A.click('#s-add');
+  await A.waitForFunction(() => document.querySelector('.card[data-id="206471"] [data-qty]').textContent === '2');
+  await hostSees(/2×\s*Pad Thai/, true);
+  await openDish(A, D.padThai);                                   // tap the dish again, exactly like Birry did
+  await A.waitForSelector('#s-have:not([hidden])');
+  const banner = await A.locator('#s-have').innerText();
+  has(banner, /already have\s*2×/i, 'banner'); has(banner, 'Remove from my order');
+  await A.click('#s-remove');
+  await A.waitForFunction(() => !document.querySelector('#sheet').open);
+  await qtyIs(A, D.padThai, 0); // card shows 0
+  await hostSees(/Pad Thai/, false);
+});
+await check('Dish with two variants: banner lists both, "Remove all 2×" clears both lines', async () => {
+  await openDish(A, D.padThai); await A.click('[data-prot="Chicken"]'); await A.click('[data-spice="2"]'); await A.click('#s-add');
+  await openDish(A, D.padThai); await A.click('[data-prot="Pork"]'); await A.click('[data-spice="3"]'); await A.click('#s-add');
+  await A.waitForFunction(() => document.querySelector('.card[data-id="206471"] [data-qty]').textContent === '2');
+  await openDish(A, D.padThai); await A.waitForSelector('#s-have:not([hidden])');
+  const banner = await A.locator('#s-have').innerText();
+  has(banner, /already have\s*2×/i); has(banner, 'Chicken, Medium'); has(banner, 'Pork, Hot'); has(banner, 'Remove all 2× from my order');
+  await A.click('#s-remove'); await qtyIs(A, D.padThai, 0); await hostSees(/Pad Thai/, false);
+});
+await check('Editing a line: stepper goes down to 0 and the main button turns into "Remove from my order"', async () => {
+  await openDish(A, D.green); await A.click('#s-add');
+  await A.click('#open-panel'); await A.waitForSelector('#panel[open]');
+  await A.locator('.person.me .ln', { hasText: 'Green Curry' }).locator('[data-edit]').click(); await A.waitForSelector('#sheet[open]');
+  has(await A.locator('#s-add').innerText(), 'Update my order');
+  await A.click('#s-minus');
+  eq((await A.locator('#s-qty').innerText()).trim(), '0', 'stepper reached 0');
+  eq((await A.locator('#s-add').innerText()).trim(), 'Remove from my order', 'main button');
+  if (!(await A.locator('#s-add').evaluate((b) => b.classList.contains('danger')))) throw new Error('remove button is not styled as the red action');
+  await A.click('#s-add'); await A.waitForFunction(() => !document.querySelector('#sheet').open);
+  await qtyIs(A, D.green, 0); await hostSees(/Green Curry/, false);
+});
+await check('"Clear my items" appears only on your own card; cancel keeps everything, confirm clears just yours', async () => {
+  await S.click(`[data-inc="${D.tea}"]`);                                           // Sam keeps 1 tea
+  await A.click(`[data-inc="${D.tea}"]`); await A.click(`[data-inc="${D.tea}"]`); await A.click(`[data-inc="${D.eggroll}"]`); // Alex: 2 tea + 1 egg roll = 3 items, $14.50
+  await A.waitForFunction(() => document.querySelector('.card[data-id="206989"] [data-qty]').textContent === '2' && document.querySelector('.card[data-id="206436"] [data-qty]').textContent === '1');
+  await until(H, () => /\$17\.25/.test(document.querySelector('#p-sum').innerText), null, 8000);            // 14.50 + 2.75
+  await A.click('#open-panel'); await A.waitForSelector('#panel[open]'); await A.waitForSelector('#p-content .person');
+  eq(await A.locator('.person.me [data-clearmine]').count(), 1, 'own card has the button');
+  eq(await A.locator('.person:not(.me) [data-clearmine]').count(), 0, "nobody else's card has it");
+  await A.click('[data-clearmine]'); await A.waitForSelector('#confirm[open]');
+  eq((await A.locator('#confirm-msg').innerText()).trim(), 'Remove all 3 items ($14.50) from your order?', 'confirmation text');
+  await A.click('#confirm-no'); await A.waitForTimeout(500);
+  eq(await A.locator('.person.me .ln').count(), 2, 'cancel kept both lines');
+  await A.click('[data-clearmine]'); await A.waitForSelector('#confirm[open]'); await A.click('#confirm-yes');
+  await until(A, () => document.querySelectorAll('.person.me .ln').length === 0);
+  await until(H, () => /\$2\.75/.test(document.querySelector('#p-sum').innerText) && !/\$17\.25/.test(document.querySelector('#p-sum').innerText), null, 8000); // only Sam's tea is left
+  await A.click('#panel [data-close]');
+  // Sam clears his own too → room is empty again for the checks below
+  await S.click('#open-panel'); await S.waitForSelector('#panel[open]'); await S.waitForSelector('.person.me [data-clearmine]');
+  await S.click('[data-clearmine]'); await S.waitForSelector('#confirm[open]'); await S.click('#confirm-yes');
+  await until(H, () => /\$0\.00/.test(document.querySelector('#p-sum').innerText), null, 8000);
+  await S.click('#panel [data-close]');
+});
+await check('The existing card "−" still works exactly as before', async () => {
+  await A.click(`[data-inc="${D.tea}"]`); await A.click(`[data-inc="${D.tea}"]`);
+  await A.waitForFunction(() => document.querySelector('.card[data-id="206989"] [data-qty]').textContent === '2');
+  await A.click(`[data-dec="${D.tea}"]`);
+  await A.waitForFunction(() => document.querySelector('.card[data-id="206989"] [data-qty]').textContent === '1');
+  await A.click(`[data-dec="${D.tea}"]`);
+  await A.waitForFunction(() => document.querySelector('.card[data-id="206989"] [data-qty]').textContent === '0');
+  await until(H, () => /\$0\.00/.test(document.querySelector('#p-sum').innerText), null, 8000);
 });
 
 // ---- host-only participant removal (duplicate accounts) ----
