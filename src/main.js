@@ -573,6 +573,7 @@ function panelPeople() {
       <div class="sub"><b>${money(sub)}</b>${ps.length ? `<small>≈ ${money(split[u]?.total ?? 0)} w/ tax</small>` : ''}</div></header>
       ${ps.length ? `<ul>${ps.sort((a, b) => (a.at || 0) - (b.at || 0)).map((p) => lineHtml(p)).join('')}</ul>` : '<p class="muted">Nothing yet…</p>'}
       <div class="pact">${!mine && ps.length && isOpen() ? `<button class="btn small" data-copyfrom="${u}">I’ll have what ${esc(m.name)}’s having</button>` : ''}
+      ${mine && ps.length && isOpen() ? `<button class="btn small danger" data-clearmine>Clear my items</button>` : ''}
       ${S.isHost && !mine && ps.length ? `<button class="btn small danger" data-clearperson="${u}">Remove all of ${esc(m.name)}’s items</button>` : ''}
       ${S.isHost && !mine ? `<button class="btn small danger" data-rmperson="${u}">Remove person</button>` : ''}</div></section>`;
   });
@@ -656,6 +657,15 @@ async function onPanelClick(e) {
     return toast(`Added ${S.members[b.dataset.copyfrom]?.name}’s picks to yours 😋`);
   }
   if (g('#rename')) { const n = (prompt('Your name', S.name) || '').trim().slice(0, 30); if (n) { S.name = n; ls.set('spices:name', n); backend.setMember(code, { name: n, status: S.members[S.me]?.status || 'picking' }).catch(fail); } return; }
+  if (g('[data-clearmine]')) {
+    const ps = myPicks(); if (!ps.length) return;
+    const items = ps.reduce((n, p) => n + p.qty, 0);
+    if (await confirmDlg(`Remove all ${items} item${items === 1 ? '' : 's'} (${money(subtotal(ps))}) from your order?`, 'Clear my items')) {
+      removeMyPicks(ps.map((p) => p.id), 'all their items');
+      toast('Your items are cleared');
+    }
+    return;
+  }
   if (!S.isHost) return;
   if ((b = g('[data-hrm]'))) {
     const p = S.picks.find((x) => x.id === b.dataset.hrm); if (!p) return;
